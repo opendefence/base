@@ -1,8 +1,13 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
-  "required": ["issuer"],
+  "required": ["issuer", "domain"],
   "properties": {
+    "domain": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]([a-z0-9-]{0,53}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+    },
     "issuer": {
       "type": "object",
       "required": ["type", "acme", "ca"],

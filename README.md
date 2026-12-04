@@ -102,13 +102,14 @@ server = "https://ghcr.io"
 
 ## Base package
 
-`zarf.yaml` is the single package definition, named `base`. Components deploy sequentially: CloudNativePG, cert-manager, External Secrets, trust-manager, PKI, Linkerd identity, Linkerd, then Traefik. Chart pins live in `zarf.yaml`; chart configuration lives in `helm-values/`, and OpenDefence resources are raw YAML in `manifests/`. Only `manifests/public-pki.yaml` uses Go templates.
+`zarf.yaml` is the single package definition, named `base`. Components deploy sequentially: CloudNativePG, cert-manager, External Secrets, trust-manager, PKI, Linkerd identity, Linkerd, then Traefik. Chart pins live in `zarf.yaml`; chart configuration lives in `helm-values/`, and OpenDefence resources are raw YAML in `manifests/`. Only `manifests/public-pki.yaml` and `manifests/pki/client-ca.yaml` use Go templates.
 
 The downstream contract is:
 
 - `ClusterIssuer/public-issuer` always selects the public certificate issuer. Use it for server certificates.
 - `ClusterIssuer/internal-root-issuer` signs mesh identity certificates from the internal root in `cert-manager`.
 - Base creates the client CA root as Secret `client-root-secret` in `cert-manager`. It exists with every `issuer.type`. Core signs user client certificates with it through its own issuer. Base publishes the CA certificate, without the key, as Secret `client-ca` (key `ca.crt`) in `traefik-system`. Use it to verify client certificates.
+- Certificate `client-root-ca` in `cert-manager` carries the `domain` value as its first organizational unit (`spec.subject.organizationalUnits[0]`). The CA subject is then unique per deployment, so browsers offer a user certificate only on its own deployment. Core reads its domain from this field.
 - `issuer.type: ca` creates `public-root-secret` in `cert-manager`, the local root that `public-issuer` signs with. Hostnames, their `Certificate` objects, and Traefik's default `TLSStore` belong to core, which requests them from `public-issuer`.
 - Linkerd denies inbound traffic to meshed pods by default. Kubelet probes stay allowed. A meshed workload must add a `Server` and an `AuthorizationPolicy` for each port that other pods call. Ports in `config.linkerd.io/skip-inbound-ports` and pods outside the mesh are not affected.
 - Traefik uses hostPorts 80/443, a ClusterIP service, HTTPS redirect, JSON access logs, Linkerd injection, and a Recreate strategy. No Go plugins or entrypoint middlewares are installed.
@@ -122,7 +123,7 @@ task base:export-ca > public-root-ca.pem
 
 ### Values and deployment
 
-Deployment configuration is Zarf package values, templated into `manifests/public-pki.yaml` at deploy time. `values/values.yaml` bakes the Let's Encrypt production defaults into the package (`issuer.type: acme`, production ACME server, contact `letsencrypt@opendefence.fi`), so a deploy with no values file uses Let's Encrypt. Override with `--values <file>` or `--set-values`, for example your own contact or `issuer.type: ca`. There is no interactive prompt: `values/values.schema.json` requires a nonempty ACME email in `acme` mode, and a deploy that violates it fails validation before anything is applied. `values/local-dev.yaml` selects `ca`.
+Deployment configuration is Zarf package values, templated into `manifests/public-pki.yaml` and `manifests/pki/client-ca.yaml` at deploy time. `values/values.yaml` bakes the Let's Encrypt production defaults into the package (`issuer.type: acme`, production ACME server, contact `letsencrypt@opendefence.fi`), so a deploy with no values file uses Let's Encrypt. Set `domain` to the deployment hostname, for example `funny-chicken.example.org`. The default `opendefence.invalid` is a placeholder. The schema limits `domain` to 64 characters and its first label to 55. Override with `--values <file>` or `--set-values`, for example your own contact or `issuer.type: ca`. There is no interactive prompt: `values/values.schema.json` requires a nonempty ACME email in `acme` mode, and a deploy that violates it fails validation before anything is applied. `values/local-dev.yaml` selects `ca`.
 
 ```sh
 task build:deploy
