@@ -1,1 +1,2 @@
 manifests/public-pki.yaml
+manifests/pki/client-ca.yaml

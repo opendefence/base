@@ -7,6 +7,9 @@ metadata:
 spec:
   isCA: true
   commonName: OpenDefence Client Root CA
+  subject:
+    organizationalUnits:
+      - {{ .Values.domain | quote }}
   secretName: client-root-secret
   # A new key or an expired CA makes Traefik reject every user certificate
   duration: 87600h

@@ -48,11 +48,14 @@ components:
           - manifests/pki/selfsigned-issuer.yaml
           - manifests/pki/internal-root-ca.yaml
           - manifests/pki/internal-root-issuer.yaml
-          - manifests/pki/client-ca.yaml
       - name: public-pki
         template: true
         files:
           - manifests/public-pki.yaml
+      - name: client-pki
+        template: true
+        files:
+          - manifests/pki/client-ca.yaml
     healthChecks:
       - apiVersion: cert-manager.io/v1
         kind: Certificate

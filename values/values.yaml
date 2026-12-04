@@ -1,3 +1,6 @@
+# Deployment hostname. It names the client CA, and core reads it from there.
+# Override the placeholder: core can't get a certificate for it.
+domain: opendefence.invalid
 issuer:
   type: acme
   acme:
