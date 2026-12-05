@@ -41,6 +41,15 @@ components:
           - helm-values/trust-manager.yaml
   - name: pki
     required: true
+    actions:
+      onDeploy:
+        before:
+          # Zarf won't label a namespace that exists already, so create traefik-system if missing and label it here
+          - description: Label traefik-system to receive Secret client-ca
+            mute: true
+            cmd: |
+              ./zarf tools kubectl create namespace traefik-system 2>/dev/null || true
+              ./zarf tools kubectl label namespace traefik-system platform.opendefence.fi/client-ca=true --overwrite
     manifests:
       - name: internal-pki
         namespace: cert-manager
