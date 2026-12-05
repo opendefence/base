@@ -29,6 +29,17 @@
           "required": ["commonName"]
         }
       }
+    },
+    "traefik": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tlsPorts": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 1024, "maximum": 65535 }
+        }
+      }
     }
   },
   "if": {

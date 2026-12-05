@@ -104,3 +104,6 @@ components:
         url: https://traefik.github.io/charts
         valuesFiles:
           - helm-values/traefik.yaml
+        # Templated: the TLS ports from the traefik.tlsPorts value
+        templatedValuesFiles:
+          - helm-values/traefik-tls-ports.yaml
