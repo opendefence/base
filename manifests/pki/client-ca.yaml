@@ -22,7 +22,7 @@ spec:
     kind: ClusterIssuer
     group: cert-manager.io
 ---
-# The CA certificate without its key, for Traefik to verify client certificates
+# The CA certificate without its key, for verifying client certificates, in each namespace that has the label
 apiVersion: trust.cert-manager.io/v1alpha1
 kind: Bundle
 metadata:
@@ -37,4 +37,4 @@ spec:
       key: ca.crt
     namespaceSelector:
       matchLabels:
-        kubernetes.io/metadata.name: traefik-system
+        platform.opendefence.fi/client-ca: "true"

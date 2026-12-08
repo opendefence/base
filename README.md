@@ -55,6 +55,7 @@ task up REGISTRY_PORT=5001
 | `CERTS_D_DIR`                 | `/etc/containerd/certs.d`                      |
 | `KIND_CONFIG_FILE`            | empty, generate minimal configuration on stdin |
 | `KUBE_CONTEXT`                | `kind-<CLUSTER_NAME>`                          |
+| `TLS_PORTS`                   | `8443`, comma-separated TLS ports to map       |
 | `CONTAINER_RUNTIME`           | detected, or explicitly `docker` / `podman`    |
 
 ```sh
@@ -62,7 +63,7 @@ task up CONTAINER_RUNTIME=podman
 task up KIND_CONFIG_FILE=/absolute/path/to/custom-kind.yaml
 ```
 
-Custom kind configuration must enable containerd's hosts directory at `CERTS_D_DIR` and map node TCP ports 80/443 to host ports 80/443 on `127.0.0.1`. The generated configuration already does both. Non-loopback registry bindings expose an unauthenticated registry.
+Custom kind configuration must enable containerd's hosts directory at `CERTS_D_DIR` and map node TCP ports 80/443 and each of `TLS_PORTS` to the same host ports on `127.0.0.1`. The generated configuration already does both. Non-loopback registry bindings expose an unauthenticated registry.
 
 Caches are defined in `PULL_THROUGH_CACHES` in both registry and cluster Taskfiles. Those includes and `taskfiles/base.yaml` work independently and remotely without companion files. `taskfiles/build.yaml` requires this checkout.
 
@@ -102,16 +103,17 @@ server = "https://ghcr.io"
 
 ## Base package
 
-`zarf.yaml` is the single package definition, named `base`. Components deploy sequentially: CloudNativePG, cert-manager, External Secrets, trust-manager, PKI, Linkerd identity, Linkerd, then Traefik. Chart pins live in `zarf.yaml`; chart configuration lives in `helm-values/`, and OpenDefence resources are raw YAML in `manifests/`. Only `manifests/public-pki.yaml` and `manifests/pki/client-ca.yaml` use Go templates.
+`zarf.yaml` is the single package definition, named `base`. Components deploy sequentially: CloudNativePG, cert-manager, External Secrets, trust-manager, PKI, Linkerd identity, Linkerd, then Traefik. Chart pins live in `zarf.yaml`; chart configuration lives in `helm-values/`, and OpenDefence resources are raw YAML in `manifests/`. Only `manifests/public-pki.yaml`, `manifests/pki/client-ca.yaml` and `helm-values/traefik-tls-ports.yaml` use Go templates.
 
 The downstream contract is:
 
 - `ClusterIssuer/public-issuer` always selects the public certificate issuer. Use it for server certificates.
 - `ClusterIssuer/internal-root-issuer` signs mesh identity certificates from the internal root in `cert-manager`.
-- Base creates the client CA root as Secret `client-root-secret` in `cert-manager`. It exists with every `issuer.type`. Core signs user client certificates with it through its own issuer. Base publishes the CA certificate, without the key, as Secret `client-ca` (key `ca.crt`) in `traefik-system`. Use it to verify client certificates.
+- Base creates the client CA root as Secret `client-root-secret` in `cert-manager`. It exists with every `issuer.type`. Core signs user client certificates with it through its own issuer. Base publishes the CA certificate, without the key, as Secret `client-ca` (key `ca.crt`) in each namespace labelled `platform.opendefence.fi/client-ca: "true"`, such as `traefik-system`. Use it to verify client certificates.
 - Certificate `client-root-ca` in `cert-manager` carries the `domain` value as its first organizational unit (`spec.subject.organizationalUnits[0]`). The CA subject is then unique per deployment, so browsers offer a user certificate only on its own deployment. Core reads its domain from this field.
 - `issuer.type: ca` creates `public-root-secret` in `cert-manager`, the local root that `public-issuer` signs with. Hostnames, their `Certificate` objects, and Traefik's default `TLSStore` belong to core, which requests them from `public-issuer`.
 - Linkerd denies inbound traffic to meshed pods by default. Kubelet probes stay allowed. A meshed workload must add a `Server` and an `AuthorizationPolicy` for each port that other pods call. Ports in `config.linkerd.io/skip-inbound-ports` and pods outside the mesh are not affected.
+- Each port in the `traefik.tlsPorts` value, default `8443`, is a TLS entrypoint `tls-<port>` on the same hostPort. An integration requests a whole port with `httpsPorts` on its Integration, for an origin of its own such as `https://<domain>:8443`, and core routes it there. Keep the kind `TLS_PORTS` setting in step with the value.
 - Traefik uses hostPorts 80/443, a ClusterIP service, HTTPS redirect, JSON access logs, Linkerd injection, and a Recreate strategy. No Go plugins or entrypoint middlewares are installed.
 - The Traefik chart installs its CRDs on first install only; rebuild the cluster with `task reset` after a Traefik upgrade. Only a `TLSOption` or `TLSStore` named `default` in `traefik-system` applies to the whole cluster. All routers for one host must use the same TLS options; otherwise Traefik rejects the conflict instead of falling back to the default options. Traefik deletes request headers with alias characters in their names, such as underscores, so a client cannot pass `X_Forwarded_Tls_Client_Cert` past header middlewares.
 

@@ -8,6 +8,8 @@ vars:
   KIND_CONFIG_FILE: '{{.KIND_CONFIG_FILE | default ""}}'
   CERTS_D_DIR: '{{.CERTS_D_DIR | default "/etc/containerd/certs.d"}}'
   KUBE_CONTEXT: '{{.KUBE_CONTEXT | default (printf "kind-%s" .CLUSTER_NAME)}}'
+  # Comma-separated; keep in step with the traefik.tlsPorts package value
+  TLS_PORTS: '{{.TLS_PORTS | default "8443"}}'
   PULL_THROUGH_CACHES:
     map:
       docker.io:
@@ -65,6 +67,12 @@ tasks:
                 hostPort: 443
                 listenAddress: "127.0.0.1"
                 protocol: TCP
+        {{- range splitList "," .TLS_PORTS}}{{if .}}
+              - containerPort: {{.}}
+                hostPort: {{.}}
+                listenAddress: "127.0.0.1"
+                protocol: TCP
+        {{- end}}{{end}}
         containerdConfigPatches:
           - |-
             [plugins."io.containerd.grpc.v1.cri".registry]

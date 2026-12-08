@@ -8,3 +8,8 @@ issuer:
     server: https://acme-v02.api.letsencrypt.org/directory
   ca:
     commonName: OpenDefence Public Root CA
+traefik:
+  # TLS ports that integrations can request for a whole origin, such as Kanidm's https://<domain>:8443.
+  # Each becomes the Traefik entrypoint tls-<port> on the node's host port.
+  tlsPorts:
+    - 8443

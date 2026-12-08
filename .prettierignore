@@ -1,2 +1,3 @@
 manifests/public-pki.yaml
 manifests/pki/client-ca.yaml
+helm-values/traefik-tls-ports.yaml

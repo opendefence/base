@@ -2,7 +2,6 @@ deployment:
   podAnnotations:
     linkerd.io/inject: enabled
     config.linkerd.io/proxy-await: enabled
-    config.linkerd.io/skip-inbound-ports: "80,443"
 core:
   # Fail closed when routers on one host disagree on TLS options, so clientAuth is never dropped
   strictTLSOptions: true

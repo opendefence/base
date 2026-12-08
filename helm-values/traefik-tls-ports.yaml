@@ -1,0 +1,21 @@
+# Go-templated by Zarf at deploy time: one TLS entrypoint tls-<port> per value of traefik.tlsPorts.
+# Integrations request a whole port with httpsPorts on their Integration, and core routes it.
+deployment:
+  podAnnotations:
+    # Traefik terminates TLS on every public port, so the proxy must not take them
+    config.linkerd.io/skip-inbound-ports: "80,443{{ range .Values.traefik.tlsPorts }},{{ . }}{{ end }}"
+{{- if .Values.traefik.tlsPorts }}
+ports:
+  {{- range .Values.traefik.tlsPorts }}
+  tls-{{ . }}:
+    port: {{ . }}
+    hostPort: {{ . }}
+    expose:
+      default: true
+    exposedPort: {{ . }}
+    protocol: TCP
+    http:
+      tls:
+        enabled: true
+  {{- end }}
+{{- end }}
