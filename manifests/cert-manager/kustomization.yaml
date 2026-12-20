@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - https://github.com/cert-manager/cert-manager/releases/download/v1.19.2/cert-manager.yaml
+patches:
+  # Stop cert-manager from approving requests for ClusterIssuers that base does not own
+  - target:
+      kind: ClusterRole
+      name: cert-manager-controller-approve:cert-manager-io
+    patch: |-
+      - op: replace
+        path: /rules/0/resourceNames
+        value:
+          - issuers.cert-manager.io/*
+          - clusterissuers.cert-manager.io/selfsigned-issuer
+          - clusterissuers.cert-manager.io/internal-root-issuer
+          - clusterissuers.cert-manager.io/public-issuer
