@@ -1,0 +1,9 @@
+crds:
+  enabled: true
+# Core approves the requests for its own ClusterIssuer
+approveSignerNames:
+  - issuers.cert-manager.io/*
+  - clusterissuers.cert-manager.io/selfsigned-issuer
+  - clusterissuers.cert-manager.io/internal-root-issuer
+  - clusterissuers.cert-manager.io/public-issuer
+  - clusterissuers.cert-manager.io/client-ocsp-issuer

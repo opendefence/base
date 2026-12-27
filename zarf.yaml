@@ -1,7 +1,7 @@
 kind: ZarfPackageConfig
 metadata:
   name: base
-  version: 0.7.0+261204
+  version: 0.8.0+261227
   description: OpenDefence base operators, mesh identity, and ingress TLS
 values:
   files:
@@ -17,11 +17,13 @@ components:
           - https://raw.githubusercontent.com/cloudnative-pg/cloudnative-pg/release-1.28/releases/cnpg-1.27.1.yaml
   - name: cert-manager
     required: true
-    manifests:
+    charts:
       - name: cert-manager
-        serverSideApply: "true"
-        files:
-          - https://github.com/cert-manager/cert-manager/releases/download/v1.19.2/cert-manager.yaml
+        namespace: cert-manager
+        version: v1.19.2
+        url: oci://quay.io/jetstack/charts/cert-manager
+        valuesFiles:
+          - helm-values/cert-manager.yaml
   - name: external-secrets
     required: true
     charts:
@@ -56,6 +58,7 @@ components:
         template: true
         files:
           - manifests/pki/client-ca.yaml
+          - manifests/pki/client-ocsp-issuer.yaml
     healthChecks:
       - apiVersion: cert-manager.io/v1
         kind: Certificate
