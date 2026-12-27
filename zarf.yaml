@@ -58,6 +58,7 @@ components:
         template: true
         files:
           - manifests/pki/client-ca.yaml
+          - manifests/pki/client-ocsp-issuer.yaml
     healthChecks:
       - apiVersion: cert-manager.io/v1
         kind: Certificate

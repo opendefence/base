@@ -1,0 +1,8 @@
+# Signs core's OCSP certificate with the client CA
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: client-ocsp-issuer
+spec:
+  ca:
+    secretName: client-root-secret # pragma: allowlist secret
